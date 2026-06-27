@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechStore Perú — Dashboard SOA</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1d27;
+      --card:     #21253a;
+      --border:   #2e3352;
+      --primary:  #4f6ef7;
+      --accent:   #7c3aed;
+      --green:    #22c55e;
+      --amber:    #f59e0b;
+      --red:      #ef4444;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --radius:   10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { font-size: 1.1rem; font-weight: 700; color: var(--primary); letter-spacing: -0.3px; }
+    .logo span { color: var(--text); font-weight: 400; margin-left: 4px; font-size: .9rem; }
+    .esb-badge {
+      display: flex; align-items: center; gap: 8px;
+      font-size: .78rem; color: var(--muted);
+    }
+    .esb-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted); transition: background .3s;
+    }
+    .esb-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+    /* ── Layout ── */
+    .layout { display: flex; gap: 0; min-height: calc(100vh - 60px); }
+
+    /* ── Sidebar ── */
+    aside {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+    }
+    aside h3 { font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+
+    .service-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: .82rem;
+    }
+    .service-name { font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .service-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); flex-shrink: 0;
+    }
+    .service-dot.active { background: var(--green); }
+    .service-url { color: var(--muted); font-size: .73rem; word-break: break-all; }
+    .service-version { color: var(--accent); font-size: .7rem; margin-top: 3px; }
+
+    /* ── Main ── */
+    main { flex: 1; padding: 24px 28px; overflow-x: hidden; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .tab {
+      padding: 10px 20px; font-size: .88rem; cursor: pointer;
+      border: none; background: none; color: var(--muted);
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      transition: all .2s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Section header ── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .section-header h2 { font-size: 1rem; font-weight: 600; }
+    .btn {
+      background: var(--primary); color: #fff; border: none; cursor: pointer;
+      padding: 8px 16px; border-radius: 6px; font-size: .82rem; font-weight: 500;
+      transition: opacity .2s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn.secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+    .btn.danger { background: var(--red); }
+    .btn.small { padding: 4px 10px; font-size: .75rem; }
+
+    /* ── Grid / Table ── */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-title { font-weight: 600; font-size: .92rem; margin-bottom: 4px; }
+    .card-sub { color: var(--muted); font-size: .78rem; margin-bottom: 10px; }
+    .card-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    .tag {
+      padding: 2px 8px; border-radius: 20px; font-size: .7rem; font-weight: 600;
+      background: #1e293b; color: var(--muted);
+    }
+    .tag.cat-smartphone { background: #1e3a5f; color: #60a5fa; }
+    .tag.cat-laptop     { background: #1a2e1a; color: #4ade80; }
+    .tag.cat-audio      { background: #2d1a3e; color: #c084fc; }
+    .tag.cat-tablet     { background: #3b1f00; color: #fb923c; }
+    .tag.cat-gaming     { background: #1f2d1a; color: #86efac; }
+    .tag.cat-tv         { background: #1a1a3b; color: #818cf8; }
+    .tag.cat-peripheral { background: #2a1a1a; color: #f87171; }
+    .tag.cat-storage    { background: #1a2a2a; color: #34d399; }
+
+    .price { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
+    .stock-ok   { color: var(--green); font-size: .82rem; }
+    .stock-low  { color: var(--amber); font-size: .82rem; }
+    .stock-zero { color: var(--red);   font-size: .82rem; }
+
+    .tier-gold   { color: #f59e0b; }
+    .tier-silver { color: #94a3b8; }
+    .tier-bronze { color: #b45309; }
+
+    /* ── Status badge ── */
+    .status {
+      display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    }
+    .status-pendiente  { background: #2a2000; color: var(--amber); }
+    .status-en_camino  { background: #001a33; color: #60a5fa; }
+    .status-entregado  { background: #002200; color: var(--green); }
+    .status-cancelado  { background: #2a0000; color: var(--red); }
+
+    /* ── Order form ── */
+    .form-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; max-width: 560px; }
+    .form-row { margin-bottom: 14px; }
+    label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 5px; }
+    select, input[type=number] {
+      width: 100%; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 9px 12px; font-size: .88rem;
+    }
+    .items-area { margin-bottom: 12px; }
+    .item-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: center; }
+    .item-row select { flex: 1; }
+    .item-row input  { width: 80px; flex-shrink: 0; }
+
+    /* ── Orders list ── */
+    .order-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+    }
+    .order-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .order-id { font-size: .75rem; color: var(--muted); }
+    .order-customer { font-weight: 600; }
+    .order-items { font-size: .82rem; color: var(--muted); }
+    .order-item { padding: 3px 0; border-bottom: 1px solid var(--border); }
+    .order-item:last-child { border: none; }
+    .order-total { font-size: 1rem; font-weight: 700; color: var(--primary); margin-top: 8px; }
+
+    /* ── Traffic log ── */
+    .traffic-log {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; font-size: .78rem;
+      max-height: 320px; overflow-y: auto;
+    }
+    .log-entry { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .log-entry:last-child { border: none; }
+    .log-method { font-weight: 600; min-width: 44px; }
+    .log-path { color: var(--muted); flex: 1; }
+    .log-status-2xx { color: var(--green); }
+    .log-status-4xx { color: var(--amber); }
+    .log-status-5xx { color: var(--red); }
+    .log-ms { color: var(--muted); min-width: 45px; text-align: right; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid var(--border); border-top-color: var(--primary);
+      border-radius: 50%; animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 18px;
+      font-size: .85rem; max-width: 320px;
+      transform: translateY(80px); opacity: 0; transition: all .3s;
+      z-index: 200;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.ok   { border-left: 3px solid var(--green); }
+    #toast.err  { border-left: 3px solid var(--red); }
+
+    .empty { color: var(--muted); font-size: .88rem; padding: 20px 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">TechStore Perú <span>SOA Dashboard</span></div>
+  <div class="esb-badge">
+    <div class="esb-dot" id="esb-dot"></div>
+    <span id="esb-label">Conectando al ESB...</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <h3>Servicios en el Bus</h3>
+    <div id="services-list">
+      <div class="spinner"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('productos')">📦 Productos</button>
+      <button class="tab" onclick="switchTab('clientes')">👤 Clientes</button>
+      <button class="tab" onclick="switchTab('pedidos')">🛒 Pedidos</button>
+      <button class="tab" onclick="switchTab('trafico')">📡 Tráfico ESB</button>
+    </div>
+
+    <!-- PRODUCTOS -->
+    <div class="panel active" id="panel-productos">
+      <div class="section-header">
+        <h2>Catálogo de Productos</h2>
+        <div style="display:flex;gap:8px">
+          <select id="filter-cat" onchange="loadProducts()" style="width:auto;padding:6px 10px;font-size:.82rem">
+            <option value="">Todas las categorías</option>
+            <option value="smartphone">Smartphones</option>
+            <option value="laptop">Laptops</option>
+            <option value="audio">Audio</option>
+            <option value="tablet">Tablets</option>
+            <option value="gaming">Gaming</option>
+            <option value="tv">TV</option>
+            <option value="peripheral">Periféricos</option>
+            <option value="storage">Almacenamiento</option>
+          </select>
+          <button class="btn secondary small" onclick="loadProducts()">↺ Actualizar</button>
+        </div>
+      </div>
+      <div class="grid" id="products-grid"><div class="spinner"></div></div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="panel" id="panel-clientes">
+      <div class="section-header">
+        <h2>Clientes Registrados</h2>
+        <button class="btn secondary small" onclick="loadCustomers()">↺ Actualizar</button>
+      </div>
+      <div class="grid" id="customers-grid"><div class="spinner"></div></div>
+    </div>
+
+    <!-- PEDIDOS -->
+    <div class="panel" id="panel-pedidos">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+        <div>
+          <div class="section-header"><h2>Nuevo Pedido</h2></div>
+          <div class="form-card">
+            <div class="form-row">
+              <label>Cliente</label>
+              <select id="order-customer"><option value="">Cargando...</option></select>
+            </div>
+            <div class="form-row">
+              <label>Productos</label>
+              <div class="items-area" id="items-area">
+                <div class="item-row">
+                  <select class="product-select"></select>
+                  <input type="number" class="qty-input" value="1" min="1" placeholder="Cant.">
+                </div>
+              </div>
+              <button class="btn secondary small" onclick="addItemRow()">+ Agregar producto</button>
+            </div>
+            <button class="btn" onclick="submitOrder()" style="width:100%;margin-top:4px">Confirmar Pedido</button>
+          </div>
+        </div>
+        <div>
+          <div class="section-header">
+            <h2>Historial de Pedidos</h2>
+            <button class="btn secondary small" onclick="loadOrders()">↺ Actualizar</button>
+          </div>
+          <div id="orders-list"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRÁFICO -->
+    <div class="panel" id="panel-trafico">
+      <div class="section-header">
+        <h2>Tráfico en el Bus ESB</h2>
+        <button class="btn secondary small" onclick="loadTraffic()">↺ Actualizar</button>
+      </div>
+      <div class="traffic-log" id="traffic-log"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const ESB = 'http://localhost:5000';
+  let allProducts = [];
+  let allCustomers = [];
+
+  // ── Toast ──
+  function toast(msg, type = 'ok') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    setTimeout(() => el.className = '', 3000);
+  }
+
+  // ── Tabs ──
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      const names = ['productos', 'clientes', 'pedidos', 'trafico'];
+      t.classList.toggle('active', names[i] === name);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`panel-${name}`).classList.add('active');
+    if (name === 'trafico') loadTraffic();
+  }
+
+  // ── ESB status ──
+  async function checkESB() {
+    try {
+      const r = await fetch(`${ESB}/health`);
+      const data = await r.json();
+      document.getElementById('esb-dot').className = 'esb-dot online';
+      document.getElementById('esb-label').textContent = `ESB online · ${data.services} servicios`;
+    } catch {
+      document.getElementById('esb-dot').className = 'esb-dot';
+      document.getElementById('esb-label').textContent = 'ESB offline';
+    }
+  }
+
+  // ── Sidebar services ──
+  async function loadServices() {
+    try {
+      const r = await fetch(`${ESB}/services`);
+      const services = await r.json();
+      const icons = { products: '📦', customers: '👤', orders: '🛒' };
+      document.getElementById('services-list').innerHTML = services.length === 0
+        ? '<p class="empty">Sin servicios registrados</p>'
+        : services.map(s => `
+          <div class="service-card">
+            <div class="service-name">
+              <span class="service-dot active"></span>
+              ${icons[s.name] || '⚙️'} ${s.name}
+            </div>
+            <div class="service-version">v${s.version}</div>
+            <div class="service-url">${s.url}</div>
+          </div>`).join('');
+    } catch {
+      document.getElementById('services-list').innerHTML = '<p class="empty">Error cargando servicios</p>';
+    }
+  }
+
+  // ── Products ──
+  function stockClass(stock) {
+    if (stock === 0) return 'stock-zero';
+    if (stock <= 5)  return 'stock-low';
+    return 'stock-ok';
+  }
+  function stockLabel(stock) {
+    if (stock === 0) return '✗ Sin stock';
+    if (stock <= 5)  return `⚠ ${stock} restantes`;
+    return `✓ ${stock} en stock`;
+  }
+
+  async function loadProducts() {
+    const cat = document.getElementById('filter-cat').value;
+    const url = cat
+      ? `${ESB}/bus/products/products?category=${cat}`
+      : `${ESB}/bus/products/products`;
+    try {
+      const r = await fetch(url);
+      const products = await r.json();
+      allProducts = products;
+      document.getElementById('products-grid').innerHTML = products.length === 0
+        ? '<p class="empty">Sin productos encontrados</p>'
+        : products.map(p => `
+          <div class="card">
+            <div class="card-title">${p.name}</div>
+            <div class="card-sub">${p.brand} · <span class="tag cat-${p.category}">${p.category}</span></div>
+            <div class="price">S/ ${p.price.toLocaleString()}</div>
+            <div class="card-meta">
+              <span class="${stockClass(p.stock)}">${stockLabel(p.stock)}</span>
+              <span class="tag" style="margin-left:auto;font-size:.68rem;color:var(--muted)">${p.sku}</span>
+            </div>
+          </div>`).join('');
+      populateProductSelects();
+    } catch (e) {
+      document.getElementById('products-grid').innerHTML = `<p class="empty">Error: ${e.message}</p>`;
+    }
+  }
+
+  // ── Customers ──
+  function tierIcon(tier) {
+    return tier === 'gold' ? '🥇' : tier === 'silver' ? '🥈' : '🥉';
+  }
+
+  async function loadCustomers() {
+    try {
+      const r = await fetch(`${ESB}/bus/customers/customers`);
+      const customers = await r.json();
+      allCustomers = customers;
+      document.getElementById('customers-grid').innerHTML = customers.length === 0
+        ? '<p class="empty">Sin clientes</p>'
+        : customers.map(c => `
+          <div class="card">
+            <div class="card-title">${tierIcon(c.tier)} ${c.name}</div>
+            <div class="card-sub">${c.city}</div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:6px">${c.email}</div>
+            <div class="card-meta">
+              <span class="tag tier-${c.tier}">${c.tier.toUpperCase()}</span>
+              <span class="tag">${c.totalPurchases} compras</span>
+            </div>
+          </div>`).join('');
+      populateCustomerSelect();
+    } catch (e) {
+      document.getElementById('customers-grid').innerHTML = `<p class="empty">Error: ${e.message}</p>`;
+    }
+  }
+
+  // ── Orders ──
+  function statusBadge(s) {
+    return `<span class="status status-${s}">${s.replace('_', ' ')}</span>`;
+  }
+
+  async function loadOrders() {
+    try {
+      const r = await fetch(`${ESB}/bus/orders/orders`);
+      const orders = await r.json();
+      document.getElementById('orders-list').innerHTML = orders.length === 0
+        ? '<p class="empty">Sin pedidos</p>'
+        : [...orders].reverse().map(o => `
+          <div class="order-card">
+            <div class="order-header">
+              ${statusBadge(o.status)}
+              <span class="order-customer">${o.customerName}</span>
+              <span class="order-id" style="margin-left:auto">#${o.id} · ${new Date(o.createdAt).toLocaleDateString('es-PE')}</span>
+            </div>
+            <div class="order-items">
+              ${o.items.map(i => `<div class="order-item">${i.quantity}× ${i.name} <span style="float:right">S/ ${(i.price * i.quantity).toLocaleString()}</span></div>`).join('')}
+            </div>
+            <div class="order-total">Total: S/ ${o.total.toLocaleString()}</div>
+          </div>`).join('');
+    } catch (e) {
+      document.getElementById('orders-list').innerHTML = `<p class="empty">Error: ${e.message}</p>`;
+    }
+  }
+
+  // ── Order form ──
+  function populateCustomerSelect() {
+    const sel = document.getElementById('order-customer');
+    sel.innerHTML = '<option value="">Seleccionar cliente...</option>' +
+      allCustomers.map(c => `<option value="${c.id}">${c.name} — ${c.city}</option>`).join('');
+  }
+
+  function populateProductSelects() {
+    document.querySelectorAll('.product-select').forEach(sel => {
+      const current = sel.value;
+      sel.innerHTML = '<option value="">Seleccionar producto...</option>' +
+        allProducts.filter(p => p.stock > 0)
+          .map(p => `<option value="${p.id}">S/ ${p.price.toLocaleString()} · ${p.name} (stock: ${p.stock})</option>`).join('');
+      if (current) sel.value = current;
+    });
+  }
+
+  function addItemRow() {
+    const area = document.getElementById('items-area');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+      <select class="product-select"></select>
+      <input type="number" class="qty-input" value="1" min="1" placeholder="Cant.">
+      <button class="btn secondary small" onclick="this.parentElement.remove()">✕</button>`;
+    area.appendChild(row);
+    populateProductSelects();
+  }
+
+  async function submitOrder() {
+    const customerId = parseInt(document.getElementById('order-customer').value);
+    if (!customerId) return toast('Selecciona un cliente', 'err');
+
+    const items = [];
+    document.querySelectorAll('.item-row').forEach(row => {
+      const productId = parseInt(row.querySelector('.product-select').value);
+      const quantity  = parseInt(row.querySelector('.qty-input').value);
+      if (productId && quantity > 0) items.push({ productId, quantity });
+    });
+    if (items.length === 0) return toast('Agrega al menos un producto', 'err');
+
+    try {
+      const r = await fetch(`${ESB}/bus/orders/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId, items }),
+      });
+      const data = await r.json();
+      if (!r.ok) return toast(`Error: ${data.error}`, 'err');
+      toast(`✓ Pedido #${data.id} creado — S/ ${data.total.toLocaleString()}`, 'ok');
+      loadOrders();
+      loadProducts(); // actualiza stock
+    } catch (e) {
+      toast(`Error de red: ${e.message}`, 'err');
+    }
+  }
+
+  // ── Traffic log ──
+  async function loadTraffic() {
+    try {
+      const r = await fetch(`${ESB}/traffic`);
+      const log = await r.json();
+      document.getElementById('traffic-log').innerHTML = log.length === 0
+        ? '<p class="empty">Sin tráfico registrado</p>'
+        : log.map(e => {
+          const sc = e.status < 300 ? '2xx' : e.status < 500 ? '4xx' : '5xx';
+          return `<div class="log-entry">
+            <span style="color:var(--muted);min-width:80px">${new Date(e.ts).toLocaleTimeString('es-PE')}</span>
+            <span class="log-method" style="color:var(--primary)">${e.method}</span>
+            <span class="log-path">${e.path}</span>
+            <span class="log-status-${sc}">${e.status}</span>
+            <span class="log-ms">${e.ms}ms</span>
+          </div>`;
+        }).join('');
+    } catch (e) {
+      document.getElementById('traffic-log').innerHTML = `<p class="empty">Error: ${e.message}</p>`;
+    }
+  }
+
+  // ── Init ──
+  async function init() {
+    await checkESB();
+    await loadServices();
+    await loadProducts();
+    await loadCustomers();
+    await loadOrders();
+  }
+
+  init();
+  setInterval(() => { checkESB(); loadServices(); }, 10000);
+</script>
+</body>
+</html>

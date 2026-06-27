@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitectura de Software T2 — SOA con ESB</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --surface: #1e293b; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #4f6ef7;
+    --green: #059669; --yellow: #f59e0b; --purple: #7c3aed;
+    --pink: #ec4899;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 24px 40px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 20px; font-weight: 700; }
+  header .badge { background: var(--accent); color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+  nav { background: var(--surface); border-right: 1px solid var(--border); width: 240px; padding: 24px 16px; position: fixed; top: 73px; bottom: 0; overflow-y: auto; }
+  nav h3 { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; padding: 0 8px; }
+  nav a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: 14px; margin-bottom: 2px; }
+  nav a:hover, nav a.active { background: var(--border); color: var(--text); }
+  nav .section { margin-bottom: 20px; }
+
+  main { margin-left: 240px; padding: 40px; max-width: 960px; }
+
+  section { margin-bottom: 64px; scroll-margin-top: 90px; }
+  h2 { font-size: 28px; font-weight: 700; margin-bottom: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 18px; font-weight: 600; margin: 28px 0 12px; }
+  p { color: var(--muted); margin-bottom: 16px; }
+  p strong { color: var(--text); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 20px 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .card .icon { font-size: 28px; margin-bottom: 10px; }
+  .card h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .card p { font-size: 13px; margin: 0; }
+  .card.blue   { border-color: var(--accent); }
+  .card.green  { border-color: var(--green); }
+  .card.purple { border-color: var(--purple); }
+  .card.yellow { border-color: var(--yellow); }
+  .card.pink   { border-color: var(--pink); }
+
+  .diagram-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin: 20px 0; overflow-x: auto; }
+  .diagram-box .label { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+
+  pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 20px; overflow-x: auto; font-size: 13px; line-height: 1.6; margin: 16px 0; }
+  code { font-family: 'Cascadia Code', 'Fira Code', monospace; }
+  .kw { color: #c084fc; } .str { color: #86efac; } .fn { color: #60a5fa; }
+  .cmt { color: #475569; font-style: italic; } .num { color: #fbbf24; }
+  .type { color: #34d399; } .prop { color: #f9a8d4; }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th { background: var(--border); color: var(--text); padding: 12px 16px; text-align: left; font-size: 13px; }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+  tr:last-child td { border-bottom: none; }
+  .yes { color: #22c55e; font-weight: 600; }
+  .no  { color: #ef4444; font-weight: 600; }
+  .ok  { color: var(--yellow); font-weight: 600; }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin: 20px 0; overflow: hidden; }
+  details[open] { border-color: var(--accent); }
+  summary { padding: 14px 20px; cursor: pointer; font-size: 20px; display: flex; align-items: center; gap: 8px; user-select: none; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '›'; font-size: 20px; color: var(--muted); transition: transform .2s; margin-left: 4px; line-height: 1; }
+  details[open] summary::after { transform: rotate(90deg); color: var(--accent); }
+  .details-body { padding: 4px 24px 24px; border-top: 1px solid var(--border); }
+  .details-body p { color: var(--muted); margin-bottom: 14px; line-height: 1.75; }
+  .details-body p:last-child { margin-bottom: 0; }
+  .details-body strong { color: var(--text); }
+  .details-body em { color: #93c5fd; font-style: normal; font-weight: 500; }
+  .analogy { background: #0f172a; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 16px 0; font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .analogy strong { color: #93c5fd; }
+
+  .alert { border-radius: 8px; padding: 14px 18px; margin: 16px 0; font-size: 14px; border-left: 3px solid; }
+  .alert.info    { background: #1e3a5f; border-color: var(--accent); color: #93c5fd; }
+  .alert.success { background: #064e3b; border-color: var(--green); color: #6ee7b7; }
+  .alert.warning { background: #451a03; border-color: var(--yellow); color: #fcd34d; }
+
+  .run-cmd { background: #020617; border: 1px solid var(--green); border-radius: 8px; padding: 14px 18px; font-family: monospace; font-size: 13px; color: #86efac; margin: 12px 0; }
+  .run-cmd::before { content: '$ '; color: var(--muted); }
+
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+  .flow-step { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; }
+  .flow-arrow { color: var(--muted); font-size: 18px; }
+
+  footer { margin-left: 240px; padding: 24px 40px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+  /* Guia styles */
+  .alert-label { font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; opacity:.8; display:block; }
+  .alert.success .alert-label { color:#6ee7b7; }
+  .alert.info    .alert-label { color:#93c5fd; }
+  .alert.warning .alert-label { color:#fcd34d; }
+  .details-body .alert strong { color:#fff; }
+  .details-body h3 { font-size:16px; font-weight:600; color:var(--text); margin:24px 0 8px; }
+  .guide-nodes { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .guide-node { background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:12px 14px; }
+  .guide-node .gnode { font-family:monospace; font-size:12px; font-weight:700; color:var(--accent); margin-bottom:4px; }
+  .guide-node > p { font-size:13px; color:var(--muted); margin:0; line-height:1.5; }
+  .guide-steps { list-style:none; display:flex; flex-direction:column; gap:10px; margin:12px 0; }
+  .guide-steps li { display:flex; gap:10px; align-items:baseline; font-size:14px; color:var(--muted); line-height:1.55; }
+  .guide-steps .gs { background:var(--accent); color:#fff; font-size:11px; font-weight:700; min-width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .guide-steps li strong { color:var(--text); }
+  .guide-slide { background:var(--bg); border-radius:6px; padding:8px 14px; display:flex; align-items:center; gap:10px; margin:24px 0 8px; }
+  .guide-slide .gs-num { font-size:10px; font-weight:700; background:var(--border); color:var(--text); padding:2px 7px; border-radius:4px; font-family:monospace; white-space:nowrap; }
+  .guide-slide h4 { font-size:15px; font-weight:600; color:var(--text); margin:0; }
+  dl.gterm-list dt { font-family:monospace; font-size:14px; font-weight:700; color:var(--accent); padding:14px 0 5px; border-top:1px solid var(--border); margin:0; display:block; }
+  dl.gterm-list dd { font-size:14px; color:var(--muted); line-height:1.65; margin:0 0 2px 0; }
+  dl.gterm-list dd strong { color:var(--text); }
+
+  .port-tag { background: #1e2940; border: 1px solid var(--accent); color: #93c5fd; font-family: monospace; font-size: 12px; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-left: 6px; }
+  .contract-box { background: #020617; border: 1px solid var(--purple); border-radius: 8px; padding: 16px; margin: 12px 0; font-size: 12.5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:24px">🏭</span>
+  <h1>Arquitectura de Software — T2</h1>
+  <span class="badge">SOA · ESB · Docker</span>
+</header>
+
+<nav>
+  <div class="section">
+    <h3>Introducción</h3>
+    <a href="#overview">Visión general</a>
+    <a href="#comparison">Comparativa</a>
+  </div>
+  <div class="section">
+    <h3>ESB</h3>
+    <a href="#esb-teoria">Teoría</a>
+    <a href="#esb-arquitectura">Arquitectura</a>
+    <a href="#esb-contratos">Contratos</a>
+  </div>
+  <div class="section">
+    <h3>Servicios</h3>
+    <a href="#product-service">Product Service</a>
+    <a href="#customer-service">Customer Service</a>
+    <a href="#order-service">Order Service</a>
+    <a href="#consumer-app">Consumer App</a>
+  </div>
+  <div class="section">
+    <h3>Operaciones</h3>
+    <a href="#docker">Docker</a>
+    <a href="#tests">Tests</a>
+  </div>
+  <div class="section">
+    <h3>Guia</h3>
+    <a href="#guia">Guia de presentacion</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <h2>Visión General</h2>
+  <p>Sistema de gestión de pedidos de <strong>TechStore Perú</strong> implementado con <strong>Arquitectura SOA</strong> (Service-Oriented Architecture). Tres servicios independientes se comunican a través de un <strong>ESB</strong> (Enterprise Service Bus) que actúa como registro central y router de mensajes. Todo contenedorizado con Docker.</p>
+
+  <div class="cards">
+    <div class="card blue">
+      <div class="icon">🚌</div>
+      <h4>ESB — Service Bus</h4>
+      <p>Registro de servicios, ruteo de mensajes y log de tráfico centralizado. Puerto 5000.</p>
+    </div>
+    <div class="card green">
+      <div class="icon">📦</div>
+      <h4>3 Servicios SOA</h4>
+      <p>Products, Customers y Orders. Cada uno con contrato propio, datos seed y tests independientes.</p>
+    </div>
+    <div class="card purple">
+      <div class="icon">🐳</div>
+      <h4>Docker Compose</h4>
+      <p>5 contenedores. Registro automático en el ESB al levantar. Red interna <code>soa-net</code>.</p>
+    </div>
+    <div class="card yellow">
+      <div class="icon">✅</div>
+      <h4>67 Tests</h4>
+      <p>43 unitarios (sin Docker) + 24 de integración completa a través del ESB.</p>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section id="comparison">
+  <h2>Comparativa de Arquitecturas</h2>
+
+  <div class="diagram-box">
+    <div class="label">Diagrama — Monolito vs SOA vs Microservicios</div>
+    <div class="mermaid">
+graph LR
+    subgraph MONO["❌ Monolito"]
+        M1["Todo en un\nsolo proceso"]
+        M2["Despliegue\ntodo o nada"]
+        M3["Escala\ncompleto"]
+    end
+    subgraph SOA["✅ SOA (este proyecto)"]
+        E["ESB"]
+        S1["Products"] & S2["Customers"] & S3["Orders"]
+        E <--> S1 & S2 & S3
+    end
+    subgraph MICRO["⚠️ Microservicios"]
+        MS1["Service A"]
+        MS2["Service B"]
+        MS3["Service C"]
+        MS1 <-.->|"API Gateway\nService Mesh\nOrchestration"| MS2 & MS3
+    end
+    style MONO fill:#7f1d1d,color:#fca5a5,stroke:#991b1b
+    style SOA fill:#064e3b,color:#6ee7b7,stroke:#065f46
+    style MICRO fill:#451a03,color:#fcd34d,stroke:#78350f
+    </div>
+  </div>
+
+  <table>
+    <tr><th>Característica</th><th>Monolito</th><th>SOA (este proyecto)</th><th>Microservicios</th></tr>
+    <tr><td>Despliegue</td><td class="no">Todo o nada</td><td class="yes">Servicio por servicio</td><td class="yes">Servicio por servicio</td></tr>
+    <tr><td>Comunicación</td><td>Llamadas internas</td><td class="yes">ESB centralizado</td><td class="ok">API Gateway / mesh</td></tr>
+    <tr><td>Contratos</td><td class="no">Sin formalismo</td><td class="yes">Explícitos en ESB</td><td class="ok">OpenAPI / Protobuf</td></tr>
+    <tr><td>Escala</td><td class="no">Completo</td><td class="ok">Por servicio</td><td class="yes">Granular</td></tr>
+    <tr><td>Complejidad ops</td><td class="yes">Baja</td><td class="ok">Media</td><td class="no">Alta</td></tr>
+    <tr><td>Reutilización</td><td class="no">Difícil</td><td class="yes">Alta (ESB registry)</td><td class="ok">Media</td></tr>
+    <tr><td>Ideal para</td><td>Proyectos pequeños</td><td>Empresa / Integración</td><td>Escala masiva / Cloud</td></tr>
+  </table>
+</section>
+
+<!-- ESB TEORIA -->
+<section id="esb-teoria">
+  <h2>ESB — Teoría</h2>
+
+  <p>El <strong>Enterprise Service Bus</strong> es el componente central de la arquitectura SOA. Actúa como intermediario entre todos los servicios: los registra, gestiona sus contratos y enruta los mensajes de clientes a proveedores sin que ninguno tenga que conocer la dirección de los demás.</p>
+
+  <details>
+    <summary>💡</summary>
+    <div class="details-body">
+      <div class="analogy">
+        <strong>Pensalo como una central telefónica:</strong> sin ella, cada empleado tendría que saber el número personal de todos los demás. Con la central, solo necesitás el interno. El ESB es la central: los servicios se registran con su nombre y dirección, y cualquiera que necesite hablar con ellos lo hace pidiendo al ESB que los conecte.
+      </div>
+      <p>El problema que resuelve el ESB es el <strong>acoplamiento directo</strong>. En un sistema sin bus, el Order Service tendría que saber dónde vive físicamente el Product Service: su URL, su IP, su puerto. Si Product Service cambia de máquina, Order Service se rompe. Con el ESB, Order Service solo conoce un nombre — <em>"products"</em> — y el bus se encarga del resto. Podés mover o reemplazar Product Service sin tocar a nadie más.</p>
+      <p>El ESB de este proyecto hace tres cosas: primero, es un <strong>registro de servicios</strong> — cuando arranca cualquier servicio, lo primero que hace es presentarse al bus con su nombre, URL y contrato. Segundo, es un <strong>router de mensajes</strong> — cuando alguien llama a <code>/bus/products/products</code>, el bus busca en su registro quién es "products" y reenvía la petición a la URL real. Tercero, guarda un <strong>log de tráfico</strong> — cada request que pasa por el bus queda registrado con método, ruta, status y duración.</p>
+      <p>El dashboard del Consumer App consulta directamente al ESB para mostrar los servicios activos y el tráfico en tiempo real. Los 24 tests de integración también van todos a través del bus — verifican que el registro funciona, que el ruteo llega al servicio correcto y que la orquestación del pedido coordina los tres servicios sin errores.</p>
+    </div>
+  </details>
+
+  <h3>¿Cuándo usar ESB?</h3>
+  <div class="cards">
+    <div class="card green">
+      <div class="icon">🔗</div>
+      <h4>Integración de sistemas</h4>
+      <p>Múltiples servicios o aplicaciones existentes que necesitan comunicarse con un contrato claro.</p>
+    </div>
+    <div class="card green">
+      <div class="icon">🏢</div>
+      <h4>Contexto empresarial</h4>
+      <p>Organizaciones con equipos distintos por servicio. El ESB es el punto de gobernanza.</p>
+    </div>
+    <div class="card green">
+      <div class="icon">📋</div>
+      <h4>Registro centralizado</h4>
+      <p>Necesitás saber qué servicios existen, qué versión tienen y qué contrato exponen.</p>
+    </div>
+    <div class="card yellow">
+      <div class="icon">⚠️</div>
+      <h4>No usar cuando...</h4>
+      <p>App pequeña de un solo equipo. El bus agrega complejidad que no se justifica.</p>
+    </div>
+  </div>
+
+  <h3>Ciclo de vida de un mensaje</h3>
+  <div class="flow">
+    <div class="flow-step">Consumer envía request al ESB</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">ESB busca servicio en registry</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">ESB reenvía al servicio real</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">ESB recibe respuesta y la retorna</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">ESB registra en el log de tráfico</div>
+  </div>
+</section>
+
+<!-- ESB ARQUITECTURA -->
+<section id="esb-arquitectura">
+  <h2>Arquitectura del Sistema SOA</h2>
+
+  <div class="diagram-box">
+    <div class="label">Diagrama — Hub ESB y servicios registrados</div>
+    <div class="mermaid">
+graph TB
+    subgraph Docker["🐳 Docker — red soa-net"]
+        subgraph BUS["🚌 ESB :3000 (host: 5000)"]
+            REG["Registro\nde Servicios"]
+            ROUTE["Router\nde Mensajes"]
+            LOG["Log de\nTráfico"]
+        end
+
+        PS["📦 product-service :3001\n10 productos · stock"]
+        CS["👤 customer-service :3002\n8 clientes · tiers"]
+        OS["🛒 order-service :3003\n pedidos · orquesta"]
+        CA["🖥️ consumer-app :8080"]
+    end
+
+    EXT["🌐 Navegador"]
+
+    PS -- "① POST /register" --> BUS
+    CS -- "① POST /register" --> BUS
+    OS -- "① POST /register" --> BUS
+
+    EXT -- "http://localhost:5080" --> CA
+    EXT -- "GET /bus/..." --> BUS
+    CA -- "GET /bus/products/*" --> BUS
+    CA -- "GET /bus/customers/*" --> BUS
+    CA -- "POST /bus/orders/*" --> BUS
+
+    BUS -- "route" --> PS
+    BUS -- "route" --> CS
+    BUS -- "route" --> OS
+
+    OS -- "GET /bus/customers/:id" --> BUS
+    OS -- "GET /bus/products/:id" --> BUS
+    OS -- "PUT /bus/products/:id/stock" --> BUS
+
+    style BUS fill:#1a2a5e,color:#93c5fd,stroke:#4f6ef7
+    style Docker fill:#0f1a0f,color:#e2e8f0,stroke:#334155
+    style PS fill:#064e3b,color:#6ee7b7,stroke:#065f46
+    style CS fill:#451a03,color:#fcd34d,stroke:#78350f
+    style OS fill:#2d1a3e,color:#c084fc,stroke:#7c3aed
+    style CA fill:#1e293b,color:#e2e8f0,stroke:#334155
+    </div>
+  </div>
+
+  <div class="alert info">
+    <strong>Red interna vs puertos externos:</strong> dentro del Docker network, los servicios se llaman por nombre (<code>product-service:3001</code>). Desde el host se accede por los puertos mapeados (<code>localhost:5001</code>). El ESB usa los nombres internos en su registry; el browser usa los puertos externos.
+  </div>
+</section>
+
+<!-- ESB CONTRATOS -->
+<section id="esb-contratos">
+  <h2>Contratos de Servicio</h2>
+
+  <p>En SOA, un <strong>contrato</strong> define qué ofrece un servicio: sus endpoints, los datos que acepta y los que devuelve. Cada servicio en este proyecto expone su contrato en <code>GET /contract</code> y lo envía al ESB al registrarse.</p>
+
+  <h3>Estructura de un contrato</h3>
+  <div class="contract-box">
+<pre><code>{
+  <span class="prop">"name"</span>: <span class="str">"product-service"</span>,
+  <span class="prop">"version"</span>: <span class="str">"1.0.0"</span>,
+  <span class="prop">"description"</span>: <span class="str">"Gestiona el catálogo de productos electrónicos"</span>,
+  <span class="prop">"endpoints"</span>: [
+    { <span class="prop">"method"</span>: <span class="str">"GET"</span>,  <span class="prop">"path"</span>: <span class="str">"/products"</span>,          <span class="prop">"description"</span>: <span class="str">"Listar productos"</span> },
+    { <span class="prop">"method"</span>: <span class="str">"GET"</span>,  <span class="prop">"path"</span>: <span class="str">"/products/:id"</span>,      <span class="prop">"description"</span>: <span class="str">"Obtener por ID"</span> },
+    { <span class="prop">"method"</span>: <span class="str">"PUT"</span>,  <span class="prop">"path"</span>: <span class="str">"/products/:id/stock"</span>, <span class="prop">"description"</span>: <span class="str">"Ajustar stock (delta)"</span> }
+  ],
+  <span class="prop">"schema"</span>: {
+    <span class="prop">"Product"</span>: { <span class="prop">"id"</span>: <span class="str">"number"</span>, <span class="prop">"name"</span>: <span class="str">"string"</span>, <span class="prop">"price"</span>: <span class="str">"number (soles)"</span>, <span class="prop">"stock"</span>: <span class="str">"number"</span> }
+  }
+}</code></pre>
+  </div>
+
+  <h3>Consultar contratos vía ESB</h3>
+  <div class="run-cmd">curl http://localhost:5000/bus/products/contract</div>
+  <div class="run-cmd">curl http://localhost:5000/bus/customers/contract</div>
+  <div class="run-cmd">curl http://localhost:5000/bus/orders/contract</div>
+
+  <div class="alert info">
+    El contrato del Order Service incluye además el campo <strong>dependencies</strong>: <code>["products (via ESB)", "customers (via ESB)"]</code> — documenta explícitamente que este servicio orquesta a los otros dos a través del bus.
+  </div>
+</section>
+
+<!-- PRODUCT SERVICE -->
+<section id="product-service">
+  <h2>Product Service <span class="port-tag">:5001</span></h2>
+
+  <p>Gestiona el catálogo de productos electrónicos de TechStore Perú. 10 productos seed: smartphones, laptops, audio, tablets, gaming, TV, periféricos y almacenamiento. Precios en soles.</p>
+
+  <h3>Endpoints</h3>
+  <table>
+    <tr><th>Método</th><th>Ruta</th><th>Descripción</th></tr>
+    <tr><td>GET</td><td>/products</td><td>Listar todos (filtros: category, brand, minStock)</td></tr>
+    <tr><td>GET</td><td>/products/:id</td><td>Obtener producto por ID</td></tr>
+    <tr><td>GET</td><td>/products/category/:cat</td><td>Filtrar por categoría</td></tr>
+    <tr><td>POST</td><td>/products</td><td>Crear producto</td></tr>
+    <tr><td>PUT</td><td>/products/:id</td><td>Actualizar datos</td></tr>
+    <tr><td>PUT</td><td>/products/:id/stock</td><td>Ajustar stock con delta (+ restock, − venta)</td></tr>
+    <tr><td>DELETE</td><td>/products/:id</td><td>Eliminar producto</td></tr>
+    <tr><td>GET</td><td>/contract</td><td>Contrato del servicio</td></tr>
+  </table>
+
+  <h3>Ajuste de stock — diseño clave</h3>
+  <pre><code><span class="cmt">// PUT /products/:id/stock</span>
+<span class="cmt">// body: { delta: -2 }  → descuenta 2 unidades (venta)</span>
+<span class="cmt">// body: { delta: +10 } → suma 10 unidades (restock)</span>
+<span class="kw">if</span> (product.stock + delta < <span class="num">0</span>)
+  <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">409</span>).json({ error: <span class="str">'Stock insuficiente'</span>, disponible: product.stock })
+product.stock += delta</code></pre>
+
+  <div class="alert success">
+    <strong>Datos seed:</strong> iPhone 15 Pro Max (S/7499), Samsung Galaxy S24 Ultra (S/6299), MacBook Air M2 (S/5999), Dell XPS 15 (S/8499), Sony WH-1000XM5 (S/1299), iPad Air M2 (S/3799), Nintendo Switch OLED (S/1599), LG OLED 55" (S/4999), Logitech MX Master 3S (S/499), Samsung 970 EVO 1TB (S/399).
+  </div>
+</section>
+
+<!-- CUSTOMER SERVICE -->
+<section id="customer-service">
+  <h2>Customer Service <span class="port-tag">:5002</span></h2>
+
+  <p>Gestiona los clientes registrados de TechStore Perú. 8 clientes seed de Lima, Arequipa, Cusco, Trujillo, Piura y Chiclayo, con sistema de tiers: <strong>bronze</strong>, <strong>silver</strong> y <strong>gold</strong>.</p>
+
+  <h3>Endpoints</h3>
+  <table>
+    <tr><th>Método</th><th>Ruta</th><th>Descripción</th></tr>
+    <tr><td>GET</td><td>/customers</td><td>Listar todos (filtros: city, tier)</td></tr>
+    <tr><td>GET</td><td>/customers/:id</td><td>Obtener cliente por ID</td></tr>
+    <tr><td>POST</td><td>/customers</td><td>Registrar nuevo cliente (email único)</td></tr>
+    <tr><td>PUT</td><td>/customers/:id</td><td>Actualizar datos del cliente</td></tr>
+    <tr><td>DELETE</td><td>/customers/:id</td><td>Eliminar cliente</td></tr>
+    <tr><td>GET</td><td>/contract</td><td>Contrato del servicio</td></tr>
+  </table>
+
+  <div class="alert success">
+    <strong>Datos seed:</strong> María García (Lima, gold), Juan Pérez (Arequipa, silver), Ana Torres (Cusco, bronze), Carlos López (Trujillo, silver), Lucía Quispe (Piura, bronze), Roberto Flores (Lima, gold), Sofía Mendoza (Lima, silver), Diego Vargas (Chiclayo, bronze).
+  </div>
+</section>
+
+<!-- ORDER SERVICE -->
+<section id="order-service">
+  <h2>Order Service <span class="port-tag">:5003</span></h2>
+
+  <p>El servicio más complejo: <strong>orquesta</strong> a product-service y customer-service a través del ESB para crear pedidos. Valida cliente, verifica stock, crea el pedido y descuenta el inventario — todo coordinado por el bus.</p>
+
+  <div class="diagram-box">
+    <div class="label">Diagrama — Flujo de creación de un pedido</div>
+    <div class="mermaid">
+sequenceDiagram
+    participant C as Consumer App
+    participant E as ESB :5000
+    participant O as Order Service
+    participant Cu as Customer Service
+    participant P as Product Service
+
+    C->>E: POST /bus/orders/orders
+    E->>O: POST /orders
+    Note over O: Validar cliente...
+    O->>E: GET /bus/customers/customers/:id
+    E->>Cu: GET /customers/:id
+    Cu-->>E: { id, name, tier }
+    E-->>O: { id, name, tier }
+    Note over O: Validar stock...
+    O->>E: GET /bus/products/products/:id
+    E->>P: GET /products/:id
+    P-->>E: { id, name, price, stock }
+    E-->>O: { id, name, price, stock }
+    Note over O: Crear pedido → Descontar stock
+    O->>E: PUT /bus/products/products/:id/stock
+    E->>P: PUT /products/:id/stock {delta: -n}
+    P-->>E: { stock: nuevo }
+    O-->>E: 201 { order }
+    E-->>C: 201 { order }
+    </div>
+  </div>
+
+  <h3>Código de orquestación</h3>
+  <pre><code><span class="cmt">// order-service/server.js — POST /orders</span>
+<span class="kw">const</span> ESB = process.env.ESB_URL  <span class="cmt">// http://esb:3000</span>
+
+<span class="cmt">// 1. Validar cliente vía ESB</span>
+<span class="kw">const</span> r1 = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`<span class="fn">${ESB}</span>/bus/customers/customers/<span class="fn">${customerId}</span>`</span>)
+<span class="kw">if</span> (!r1.ok) <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">400</span>).json({ error: <span class="str">'Cliente no encontrado'</span> })
+<span class="kw">const</span> customer = <span class="kw">await</span> r1.<span class="fn">json</span>()
+
+<span class="cmt">// 2. Validar producto y verificar stock vía ESB</span>
+<span class="kw">const</span> r2 = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">`<span class="fn">${ESB}</span>/bus/products/products/<span class="fn">${item.productId}</span>`</span>)
+<span class="kw">const</span> product = <span class="kw">await</span> r2.<span class="fn">json</span>()
+<span class="kw">if</span> (product.stock < item.quantity)
+  <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">409</span>).json({ error: <span class="str">'Stock insuficiente'</span>, disponible: product.stock })
+
+<span class="cmt">// 3. Crear pedido + descontar stock (fire-and-forget)</span>
+orders.<span class="fn">push</span>(order)
+<span class="fn">fetch</span>(<span class="str">`<span class="fn">${ESB}</span>/bus/products/products/<span class="fn">${id}</span>/stock`</span>, {
+  method: <span class="str">'PUT'</span>, body: JSON.<span class="fn">stringify</span>({ delta: -item.quantity })
+})</code></pre>
+
+  <div class="alert info">
+    <strong>Fire-and-forget para el descuento de stock:</strong> el pedido ya fue creado y guardado. El descuento de inventario no necesita bloquear la respuesta — si falla, se registra en el log. Para producción se usaría una transacción distribuida (saga pattern).
+  </div>
+</section>
+
+<!-- CONSUMER APP -->
+<section id="consumer-app">
+  <h2>Consumer App <span class="port-tag">:5080</span></h2>
+
+  <p>Dashboard web que consume los tres servicios a través del ESB. Construido con HTML/CSS/JS vanilla — sin frameworks. Consulta directamente a <code>http://localhost:5000</code> desde el navegador.</p>
+
+  <div class="cards">
+    <div class="card blue">
+      <div class="icon">📡</div>
+      <h4>Servicios en el Bus</h4>
+      <p>Sidebar que muestra los servicios registrados, su URL y versión. Se actualiza cada 10 segundos.</p>
+    </div>
+    <div class="card green">
+      <div class="icon">📦</div>
+      <h4>Catálogo de Productos</h4>
+      <p>Grid con filtro por categoría. Indicadores de stock: verde (ok), amarillo (≤5), rojo (agotado).</p>
+    </div>
+    <div class="card yellow">
+      <div class="icon">🛒</div>
+      <h4>Crear Pedido</h4>
+      <p>Formulario que llama a Order Service vía ESB. Actualiza stock y pedidos en tiempo real.</p>
+    </div>
+    <div class="card purple">
+      <div class="icon">📡</div>
+      <h4>Tráfico ESB</h4>
+      <p>Log en vivo de todas las llamadas que pasan por el bus: método, ruta, status y duración en ms.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DOCKER -->
+<section id="docker">
+  <h2>Docker</h2>
+
+  <div class="run-cmd">docker-compose up --build</div>
+  <div class="alert success">Abre <strong>http://localhost:5080</strong> para el dashboard. ESB en <strong>http://localhost:5000</strong>.</div>
+
+  <h3>Servicios y puertos</h3>
+  <table>
+    <tr><th>Contenedor</th><th>Puerto host</th><th>Puerto interno</th><th>Descripción</th></tr>
+    <tr><td>techstore-esb</td><td>5000</td><td>3000</td><td>Enterprise Service Bus</td></tr>
+    <tr><td>techstore-products</td><td>5001</td><td>3001</td><td>Product Service</td></tr>
+    <tr><td>techstore-customers</td><td>5002</td><td>3002</td><td>Customer Service</td></tr>
+    <tr><td>techstore-orders</td><td>5003</td><td>3003</td><td>Order Service</td></tr>
+    <tr><td>techstore-dashboard</td><td>5080</td><td>8080</td><td>Consumer App</td></tr>
+  </table>
+
+  <h3>Startup automático</h3>
+  <p>El ESB arranca primero (con healthcheck). Los servicios esperan al ESB y luego se registran automáticamente con reintentos. El Consumer App arranca al final cuando el ESB está healthy.</p>
+
+  <h3>Comandos útiles</h3>
+  <div class="run-cmd">curl http://localhost:5000/services</div>
+  <div class="run-cmd">curl http://localhost:5000/traffic</div>
+  <div class="run-cmd">docker-compose logs esb --follow</div>
+</section>
+
+<!-- TESTS -->
+<section id="tests">
+  <h2>Tests</h2>
+
+  <div class="cards">
+    <div class="card green">
+      <div class="icon">📦</div>
+      <h4>Product Service: 17/17 ✅</h4>
+      <p>Health, contract, CRUD completo, filtros, stock (delta positivo, negativo, error 409).</p>
+    </div>
+    <div class="card green">
+      <div class="icon">👤</div>
+      <h4>Customer Service: 14/14 ✅</h4>
+      <p>Health, contract, CRUD completo, filtros por ciudad y tier, email duplicado (409).</p>
+    </div>
+    <div class="card green">
+      <div class="icon">🛒</div>
+      <h4>Order Service: 12/12 ✅</h4>
+      <p>Health, contract, GET/filtros, crear pedido (mock ESB), cliente/stock inválidos, cambio de estado.</p>
+    </div>
+    <div class="card blue">
+      <div class="icon">🔌</div>
+      <h4>Integración: 24/24 ✅</h4>
+      <p>ESB online, 3 servicios registrados, contratos, orquestación completa, stock decrementado, tráfico.</p>
+    </div>
+  </div>
+
+  <div class="alert success">
+    <strong>67/67 tests pasando.</strong> 43 unitarios corren sin Docker (en &lt;1s). 24 de integración verifican el flujo completo: ESB → Product → Customer → Order → stock decrementado.
+  </div>
+
+  <h3>Ejecutar tests unitarios (sin Docker)</h3>
+  <div class="run-cmd">cd product-service && npm install && node test.js</div>
+  <div class="run-cmd">cd customer-service && npm install && node test.js</div>
+  <div class="run-cmd">cd order-service && npm install && node test.js</div>
+
+  <h3>Test de integración (requiere docker-compose up)</h3>
+  <div class="run-cmd">node test-integration.js</div>
+
+  <h3>Extracto del test de integración</h3>
+  <pre><code><span class="cmt">// test-integration.js — flujo completo SOA</span>
+<span class="fn">await</span> test(<span class="str">'ESB tiene exactamente 3 servicios registrados'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> { body } = <span class="kw">await</span> <span class="fn">get</span>(<span class="str">`<span class="fn">${ESB}</span>/services`</span>)
+  assert(body.length === <span class="num">3</span>)
+})
+
+<span class="fn">await</span> test(<span class="str">'Crear pedido orquestando customers + products vía ESB'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> { status, body } = <span class="kw">await</span> <span class="fn">post</span>(<span class="str">`<span class="fn">${ESB}</span>/bus/orders/orders`</span>, {
+    customerId: <span class="num">2</span>, items: [{ productId: <span class="num">1</span>, quantity: <span class="num">1</span> }]
+  })
+  assert(status === <span class="num">201</span>)
+  assert(body.customerName === <span class="str">'Juan Pérez'</span>)
+  assert(body.total === <span class="num">7499</span>)
+})
+
+<span class="fn">await</span> test(<span class="str">'Stock del iPhone se decrementó correctamente'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> { body } = <span class="kw">await</span> <span class="fn">get</span>(<span class="str">`<span class="fn">${ESB}</span>/bus/products/products/1`</span>)
+  assert(body.stock === stockAntes - <span class="num">1</span>)  <span class="cmt">// verificado: el ESB coordinó el descuento</span>
+})</code></pre>
+</section>
+
+<!-- GUIA -->
+<section id="guia">
+  <h2>Guia para Presentar este Proyecto</h2>
+  <p>Paso a paso para explicar cada sección de la página y cada diapositiva. El bloque verde explica cómo decirlo con palabras simples. El azul aclara el detalle técnico. El amarillo prepara respuestas a preguntas frecuentes.</p>
+
+  <!-- PARTE 1 -->
+  <details>
+    <summary>Parte 1 — La pagina web (esta pagina)</summary>
+    <div class="details-body">
+
+      <h3>1.1 Vision General — las cuatro tarjetas</h3>
+      <div class="alert success">
+        <span class="alert-label">Como explicarlo</span>
+        El proyecto es una tienda de electrónicos llamada TechStore Perú implementada con arquitectura SOA. Las cuatro tarjetas resumen los componentes: <strong>Azul — ESB:</strong> es el bus central que registra servicios y enruta mensajes, corre en el puerto 5000. <strong>Verde — 3 Servicios SOA:</strong> Products, Customers y Orders, cada uno independiente con su propio contrato y tests. <strong>Morado — Docker:</strong> cinco contenedores levantados con un solo comando, comunicándose en una red interna. <strong>Amarillo — Tests:</strong> 67 pruebas en total, 43 sin Docker y 24 de integración que verifican el flujo completo a través del bus.
+      </div>
+
+      <h3>1.2 Comparativa — la tabla de arquitecturas</h3>
+      <p>El diagrama tiene tres columnas que muestran la evolución: Monolito → SOA → Microservicios.</p>
+      <div class="guide-nodes">
+        <div class="guide-node">
+          <div class="gnode">Monolito (rojo)</div>
+          <p>Todo en un solo proceso. Cuando algo falla, falla todo. Para escalar, tenés que escalar la aplicación completa aunque solo un módulo esté bajo presión.</p>
+        </div>
+        <div class="guide-node">
+          <div class="gnode">SOA (verde — este proyecto)</div>
+          <p>Servicios separados que se comunican por el bus. Podés desplegar Products sin tocar Orders. El bus es el punto de control central.</p>
+        </div>
+        <div class="guide-node">
+          <div class="gnode">Microservicios (amarillo)</div>
+          <p>Máxima granularidad. Sin bus centralizado — los servicios se descubren y comunican con API Gateway o service mesh. Más flexible pero más complejo de operar.</p>
+        </div>
+        <div class="guide-node">
+          <div class="gnode">Diferencia clave SOA vs Micro</div>
+          <p>SOA tiene el ESB como intermediario único (centralizado). Microservicios prefieren comunicación directa o descentralizada. En SOA el bus es el cuello de botella y la ventaja a la vez.</p>
+        </div>
+      </div>
+      <div class="alert info">
+        <span class="alert-label">Terminos de la tabla</span>
+        <strong>Reutilización (ESB registry):</strong> un servicio registrado en el bus puede ser usado por cualquier otro sin configuración adicional — solo conocen el nombre del servicio. <strong>Acoplamiento:</strong> qué tanto depende un servicio de la implementación de otro. SOA lo reduce porque todo pasa por el bus. <strong>Complejidad ops:</strong> la dificultad de operar en producción — logs distribuidos, rastreo de errores, despliegue coordinado.
+      </div>
+
+      <h3>1.3 ESB — Teoria y Analogia</h3>
+      <div class="analogy">
+        <strong>La analogia de la central telefónica:</strong> sin una central, cada empleado necesita el número directo de todos los demás. Con la central, solo necesitás el interno. Si alguien cambia de escritorio (nueva IP), la central actualiza el interno y nadie más se entera. Eso es el ESB: los servicios se registran con su nombre, y cualquiera que los necesite los llama por nombre, no por dirección.
+      </div>
+      <div class="alert info">
+        <span class="alert-label">El problema del acoplamiento directo</span>
+        Sin ESB, Order Service necesita saber que Product Service vive en <code>http://product-service:3001</code>. Si Product Service se mueve, Order Service se rompe. Con ESB, Order Service solo conoce el nombre <em>"products"</em>. El bus tiene la dirección real. Podés reemplazar Product Service con otra tecnología sin cambiar una línea en Order Service.
+      </div>
+      <p>El ciclo de vida de un mensaje en el ESB — los cinco pasos:</p>
+      <ul class="guide-steps">
+        <li><span class="gs">1</span><span><strong>Consumer envía al ESB:</strong> cualquier request va a <code>/bus/{nombre_servicio}/ruta</code>.</span></li>
+        <li><span class="gs">2</span><span><strong>ESB busca en el registry:</strong> busca qué servicio tiene ese nombre y cuál es su URL real.</span></li>
+        <li><span class="gs">3</span><span><strong>ESB reenvía la petición:</strong> construye la URL destino y la envía manteniendo método, headers y body.</span></li>
+        <li><span class="gs">4</span><span><strong>Servicio responde al ESB:</strong> el servicio real procesa y devuelve la respuesta al bus.</span></li>
+        <li><span class="gs">5</span><span><strong>ESB registra en el log:</strong> guarda método, ruta, status y tiempo en ms. Disponible en <code>/traffic</code>.</span></li>
+      </ul>
+      <div class="alert warning">
+        <span class="alert-label">Si te preguntan</span>
+        <strong>"El ESB no es un punto único de fallo?"</strong> Sí. Es la desventaja principal de SOA vs Microservicios. Si el ESB cae, todo el sistema se detiene. En producción se despliegan múltiples instancias del ESB con balanceo de carga. En este proyecto educativo hay una sola instancia, que es suficiente para demostrar el patrón.
+      </div>
+
+      <h3>1.4 ESB — Arquitectura Hub</h3>
+      <p>El diagrama muestra el ESB como hub central con todos los servicios conectados a él y el browser hablando con el ESB (no directamente con los servicios).</p>
+      <div class="guide-nodes">
+        <div class="guide-node">
+          <div class="gnode">Líneas ① register</div>
+          <p>Al arrancar cada servicio, su primera acción es registrarse en el ESB enviando su nombre, URL y contrato. Si el ESB no está listo, reintenta hasta 10 veces con 2 segundos entre intentos.</p>
+        </div>
+        <div class="guide-node">
+          <div class="gnode">Líneas GET/POST /bus/*</div>
+          <p>El Consumer App nunca habla directamente con los servicios. Todo va al ESB. Así el browser no necesita conocer las URLs internas de Docker.</p>
+        </div>
+        <div class="guide-node">
+          <div class="gnode">OS → GET /bus/customers/:id</div>
+          <p>El Order Service también usa el ESB para hablar con los otros servicios. Así todas las llamadas quedan registradas en el log de tráfico.</p>
+        </div>
+        <div class="guide-node">
+          <div class="gnode">Red soa-net</div>
+          <p>Red interna de Docker. Los servicios se ven entre sí por nombre (product-service, customer-service, etc.) sin exponer sus puertos al host.</p>
+        </div>
+      </div>
+
+      <h3>1.5 Contratos de Servicio</h3>
+      <div class="alert info">
+        <span class="alert-label">Que es el contrato</span>
+        Es la "ficha técnica" del servicio: qué endpoints expone, qué datos acepta y qué devuelve. El contrato del Order Service tiene además el campo <strong>dependencies</strong> que declara que orquesta a products y customers. Esto permite a cualquier consumidor entender las dependencias sin leer el código.
+      </div>
+      <div class="alert warning">
+        <span class="alert-label">Si te preguntan</span>
+        <strong>"Por qué JSON y no WSDL?"</strong> WSDL es el estándar clásico de SOA empresarial con SOAP — muy formal y verboso. Este proyecto usa JSON por simplicidad educativa. En producción con servicios REST se usaría OpenAPI (Swagger); con servicios SOAP, WSDL.
+      </div>
+
+      <h3>1.6 Order Service — Orquestacion</h3>
+      <p>El diagrama de secuencia muestra las 8 llamadas que genera un solo POST de pedido.</p>
+      <ul class="guide-steps">
+        <li><span class="gs">1</span><span><strong>Consumer → ESB → Order:</strong> la petición de crear pedido entra al sistema.</span></li>
+        <li><span class="gs">2</span><span><strong>Order → ESB → Customer:</strong> valida que el cliente existe antes de continuar.</span></li>
+        <li><span class="gs">3</span><span><strong>Order → ESB → Product:</strong> verifica que el producto existe y tiene stock suficiente.</span></li>
+        <li><span class="gs">4</span><span><strong>Order crea el pedido:</strong> solo si todo está ok. Si el cliente no existe, devuelve 400. Si no hay stock, devuelve 409.</span></li>
+        <li><span class="gs">5</span><span><strong>Order → ESB → Product (stock):</strong> descuenta el inventario. Fire-and-forget: no bloquea la respuesta.</span></li>
+      </ul>
+      <div class="alert info">
+        <span class="alert-label">Fire-and-forget</span>
+        El descuento de stock se lanza sin esperar la respuesta porque el pedido ya fue creado. Es una simplificación educativa. En producción se usaría el <strong>Saga Pattern</strong> o una transacción distribuida para garantizar la consistencia entre servicios.
+      </div>
+
+    </div>
+  </details>
+
+  <!-- PARTE 2 -->
+  <details>
+    <summary>Parte 2 — Las 12 diapositivas</summary>
+    <div class="details-body">
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 1</span><h4>Portada</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir al abrir</span>
+        Este trabajo implementa TechStore Perú, un sistema de gestión de pedidos de electrónicos, usando arquitectura SOA. Hay tres servicios — productos, clientes y pedidos — coordinados por un bus de integración central. Todo corre en Docker con 67 tests automatizados que verifican el funcionamiento de punta a punta.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 2</span><h4>¿Por qué SOA?</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        La diapositiva muestra dos bloques en rojo (los problemas) y dos en verde (lo que SOA resuelve). El Monolito se vuelve complejo con el tiempo — una sola función rota puede tirar toda la aplicación. La integración directa entre servicios crea dependencias frágiles. SOA separa las responsabilidades y pone el bus como intermediario para que ningún servicio dependa directamente de otro.
+      </div>
+      <div class="alert info">
+        <span class="alert-label">La regla del pie de pagina</span>
+        <strong>App pequeña, un equipo:</strong> Monolito. <strong>Sistemas que integran varios equipos o aplicaciones existentes:</strong> SOA. <strong>Escala masiva, equipos independientes, cloud-native:</strong> Microservicios. Los tres pueden coexistir — una empresa puede tener un ESB que integra varios monolitos heredados.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 3</span><h4>Comparativa de arquitecturas</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        La tabla compara las tres arquitecturas en siete dimensiones. Las casillas verdes son ventajas. Ninguna arquitectura gana en todo — el Monolito tiene menor complejidad operativa, SOA equilibra reutilización y simplicidad, Microservicios ofrece máxima escala a costa de mayor complejidad.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 4</span><h4>Arquitectura ESB — Hub central</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        Los tres servicios se registran en el ESB al arrancar. Desde ese momento cualquier llamada entre servicios o desde el dashboard pasa por el bus. El ESB mantiene el registro, enruta mensajes y loguea el tráfico. Las líneas sólidas son requests; las punteadas son las rutas de respuesta.
+      </div>
+      <div class="alert info">
+        <span class="alert-label">Registro automático en Docker</span>
+        Con <code>depends_on: esb: condition: service_healthy</code>, los servicios no arrancan hasta que el ESB responda en su healthcheck. Al iniciar, cada servicio envía un POST /register con su nombre, URL interna y contrato. Si el ESB no responde, reintenta 10 veces con 2 segundos de espera.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 5</span><h4>Contratos de Servicio</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        El contrato es la interfaz formal del servicio. Cualquier cliente puede consultar <code>/contract</code> para saber qué endpoints existen, qué datos acepta y qué devuelve — sin leer el código fuente. El contrato del Order Service es especialmente interesante porque declara sus dependencias: expone que orquesta a products y customers a través del ESB.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 6</span><h4>Código: ESB Router</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        El corazón del ESB es el endpoint <code>/bus/:service/*</code>. Recibe cualquier request, extrae el nombre del servicio, busca su URL en el registry y reenvía la petición preservando método, headers y body. La línea que construye la URL destino es la clave: <code>req.originalUrl.replace('/bus/service', '')</code> preserva el path completo incluyendo query strings.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 7</span><h4>Código: Order Service — Orquestación</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        El Order Service muestra el patrón SOA en acción: cuando recibe un pedido, no tiene los datos del cliente ni del producto — los pide al ESB. Las tres flechas del código (fetch a customers, fetch a products, fetch a stock) son las tres llamadas que el bus enruta a los servicios correspondientes. El pedido se crea solo si todas las validaciones pasan.
+      </div>
+      <div class="alert warning">
+        <span class="alert-label">Si te preguntan</span>
+        <strong>"Y si falla el ESB en medio de la creación?"</strong> El pedido queda creado pero el stock no se descuenta (o al revés). Para producción, esto se resuelve con el <strong>Saga Pattern</strong>: una secuencia de transacciones compensatorias. Si el descuento de stock falla, se cancela el pedido automáticamente.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 8</span><h4>SOA — Ventajas y Desventajas</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        La diapositiva presenta dos columnas: ventajas (verde) y desventajas (rojo). La ventaja principal es la desacoplación: los servicios no se conocen entre sí, solo conocen el bus. La desventaja principal es que el ESB es un punto único de fallo — si el bus cae, todo para. En producción se pone el ESB en alta disponibilidad con réplicas.
+      </div>
+      <div class="alert info">
+        <span class="alert-label">ESB clasico vs ligero</span>
+        Los ESB empresariales (WSO2, MuleSoft) hacen mucho más que el de este proyecto: transforman formatos (JSON a XML), implementan políticas de seguridad, aplican throttling y generan métricas detalladas. Este ESB es intencialmente ligero — demuestra el patrón sin la complejidad operativa.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 9</span><h4>Flujo completo de un pedido</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        El diagrama de secuencia muestra las 8 llamadas que genera un solo pedido. Contar los flechas: Consumer → ESB → Order → ESB → Customer → ESB → Order → ESB → Product → ESB → Order → (stock) → ESB → Product → respuesta final. Todo pasa por el bus — es por eso que el log de tráfico muestra tantas entradas por pedido creado.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 10</span><h4>Tests — 67/67</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        Los 43 tests unitarios no necesitan Docker: cada servicio arranca en un puerto de test, corre sus pruebas y se detiene. El Order Service usa un mock ESB que simula las respuestas de customers y products. Los 24 tests de integración sí necesitan Docker: verifican que el ESB recibe los registros, que el ruteo llega al servicio correcto y que crear un pedido realmente decrementa el stock.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 11</span><h4>¿Cuándo usar SOA?</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para decir</span>
+        SOA es el patrón correcto cuando hay múltiples sistemas o equipos que necesitan integrarse con un contrato formal. Bancos, gobiernos y empresas logísticas lo usan porque tienen decenas de sistemas legados que no pueden reescribirse. El bus les permite integrarlos sin modificarlos. Para startups o apps nuevas, los microservicios cloud-native suelen ser mejor opción.
+      </div>
+      <div class="alert warning">
+        <span class="alert-label">Si preguntan por sistemas legados</span>
+        El ESB es especialmente valioso para integrar sistemas que no podés cambiar: un ERP de 20 años, un sistema bancario propietario, una API externa. El bus adapta formatos y enruta mensajes sin que el sistema legado sepa que hay otros consumidores.
+      </div>
+
+      <div class="guide-slide"><span class="gs-num">DIAPOSITIVA 12</span><h4>Resumen y cierre</h4></div>
+      <div class="alert success">
+        <span class="alert-label">Para cerrar</span>
+        Tres servicios desacoplados que se comunican exclusivamente a través del ESB. El bus conoce a todos; los servicios solo conocen al bus. El Order Service orquesta a los otros dos sin importarle dónde viven físicamente. Para correr: <code>docker-compose up --build</code> y abrir <code>http://localhost:5080</code>. El dashboard muestra los servicios registrados, el catálogo completo y el log de tráfico en vivo.
+      </div>
+      <div class="alert warning">
+        <span class="alert-label">Si preguntan "por que no hay base de datos real?"</span>
+        El objetivo es demostrar el patrón SOA, no la persistencia. Los datos en memoria permiten que el demo funcione al instante sin configurar PostgreSQL o MongoDB. En producción cada servicio tiene su propia base de datos — ese es el principio de <em>database per service</em> en SOA.
+      </div>
+
+    </div>
+  </details>
+
+  <!-- GLOSARIO -->
+  <details>
+    <summary>Glosario tecnico</summary>
+    <div class="details-body">
+      <dl class="gterm-list">
+        <dt>SOA (Service-Oriented Architecture)</dt>
+        <dd>Arquitectura donde la funcionalidad se expone como servicios independientes con contratos formales. Los servicios se comunican a través de interfaces estándar, generalmente HTTP/REST o SOAP.</dd>
+        <dt>ESB (Enterprise Service Bus)</dt>
+        <dd>Bus de integración central. Actúa como intermediario: registra servicios, enruta mensajes, transforma formatos y centraliza el log. Ejemplo empresarial: MuleSoft, WSO2, IBM Integration Bus.</dd>
+        <dt>Contrato de servicio</dt>
+        <dd>Definición formal de la interfaz de un servicio: qué endpoints expone, qué datos acepta y qué devuelve. En SOA clásico se usaba WSDL. Este proyecto usa JSON autodescriptivo.</dd>
+        <dt>Registro de servicios</dt>
+        <dd>El directorio del ESB donde los servicios se registran con su nombre, URL y versión. Al registrarse, el servicio "anuncia" su existencia. Similar al DNS pero para servicios internos.</dd>
+        <dt>Orquestación</dt>
+        <dd>Un servicio coordina a otros para cumplir un objetivo. En este proyecto, Order Service orquesta a Customer y Product a través del ESB. Opuesto a <em>coreografía</em> donde los servicios reaccionan a eventos sin un coordinador central.</dd>
+        <dt>Acoplamiento (coupling)</dt>
+        <dd>Grado de dependencia entre componentes. SOA reduce el acoplamiento entre servicios porque ninguno conoce la dirección real del otro — solo conocen el bus.</dd>
+        <dt>Fire-and-forget</dt>
+        <dd>Enviar un mensaje sin esperar respuesta. En este proyecto, el descuento de stock se hace fire-and-forget: el pedido ya está guardado, no necesita bloquear la respuesta para esperar la confirmación del inventario.</dd>
+        <dt>Saga Pattern</dt>
+        <dd>Patrón para transacciones distribuidas: cada paso tiene una transacción compensatoria que deshace su efecto si algo falla. Resuelve el problema de la consistencia cuando fire-and-forget no es suficiente.</dd>
+        <dt>Healthcheck</dt>
+        <dd>Endpoint que devuelve el estado del servicio. Docker Compose espera que el healthcheck del ESB responda OK antes de arrancar los servicios que dependen de él.</dd>
+        <dt>Docker Compose depends_on</dt>
+        <dd>Configura el orden de arranque entre contenedores. Con <code>condition: service_healthy</code> espera no solo que el contenedor exista sino que su healthcheck pase.</dd>
+        <dt>Punto único de fallo (SPOF)</dt>
+        <dd>Componente cuyo fallo detiene todo el sistema. El ESB centralizado es el SPOF de SOA. Se mitiga con alta disponibilidad: múltiples instancias del ESB con balanceo de carga.</dd>
+        <dt>WSDL (Web Services Description Language)</dt>
+        <dd>Estándar XML para describir servicios SOAP. El equivalente formal al contrato JSON que expone este proyecto. Muy usado en SOA empresarial de los 2000s.</dd>
+        <dt>Database per service</dt>
+        <dd>Principio SOA/Microservicios: cada servicio tiene su propia base de datos, inaccesible para los demás. En este proyecto los datos están en memoria (simplificación educativa).</dd>
+        <dt>Over-fetching / Under-fetching</dt>
+        <dd>Problemas de REST: recibir más datos de los necesarios (over) o tener que hacer múltiples requests para obtener todos los datos (under). SOA no los resuelve — eso es dominio de GraphQL.</dd>
+        <dt>soa-net</dt>
+        <dd>Red virtual interna de Docker Compose. Los contenedores se comunican por nombre de servicio dentro de esta red. Desde fuera del Docker solo se accede por los puertos mapeados.</dd>
+      </dl>
+    </div>
+  </details>
+
+</section>
+
+</main>
+
+<footer>
+  Arquitectura de Software T2 · Universidad · 2026 · Node.js 18 · Express 4 · Docker Compose · ESB custom
+</footer>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'dark', themeVariables: { darkMode: true, background: '#1e293b', primaryColor: '#4f6ef7', primaryTextColor: '#e2e8f0', lineColor: '#94a3b8', secondaryColor: '#1e293b', tertiaryColor: '#0f172a' } })
+
+  const sections = document.querySelectorAll('section[id]')
+  const navLinks = document.querySelectorAll('nav a')
+  window.addEventListener('scroll', () => {
+    let current = ''
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 100) current = s.id })
+    navLinks.forEach(a => { a.classList.toggle('active', a.getAttribute('href') === '#' + current) })
+  })
+</script>
+</body>
+</html>

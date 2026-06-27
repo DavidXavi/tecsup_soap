@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  esb:
+    build: ./esb
+    container_name: techstore-esb
+    ports:
+      - "5000:3000"
+    networks:
+      - soa-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  product-service:
+    build: ./product-service
+    container_name: techstore-products
+    ports:
+      - "5001:3001"
+    environment:
+      - PORT=3001
+      - ESB_URL=http://esb:3000
+      - SERVICE_URL=http://product-service:3001
+    depends_on:
+      esb:
+        condition: service_healthy
+    networks:
+      - soa-net
+
+  customer-service:
+    build: ./customer-service
+    container_name: techstore-customers
+    ports:
+      - "5002:3002"
+    environment:
+      - PORT=3002
+      - ESB_URL=http://esb:3000
+      - SERVICE_URL=http://customer-service:3002
+    depends_on:
+      esb:
+        condition: service_healthy
+    networks:
+      - soa-net
+
+  order-service:
+    build: ./order-service
+    container_name: techstore-orders
+    ports:
+      - "5003:3003"
+    environment:
+      - PORT=3003
+      - ESB_URL=http://esb:3000
+      - SERVICE_URL=http://order-service:3003
+    depends_on:
+      esb:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+      customer-service:
+        condition: service_started
+    networks:
+      - soa-net
+
+  consumer-app:
+    build: ./consumer-app
+    container_name: techstore-dashboard
+    ports:
+      - "5080:8080"
+    environment:
+      - PORT=8080
+    depends_on:
+      esb:
+        condition: service_healthy
+    networks:
+      - soa-net
+
+networks:
+  soa-net:
+    driver: bridge

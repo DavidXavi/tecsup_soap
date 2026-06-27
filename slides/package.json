@@ -1,0 +1,11 @@
+{
+  "name": "arquitectura-t2-slides",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node generate.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
+  }
+}
